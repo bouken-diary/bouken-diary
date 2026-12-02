@@ -564,6 +564,18 @@ ${content}
         </aside>`;
   }
 
+  // 記事・攻略の最後に、ほかのゲームの新しい日記を出す（ゲームをまたいで読んでもらう）。
+  function otherGames(articles) {
+    if (!articles || !articles.length) return "";
+    return `
+        <aside class="related-box" aria-labelledby="other-games">
+          <h2 id="other-games" class="related-title">ほかのゲームの日記も読む</h2>
+          <ul class="related-list">${articles
+            .map((a) => `<li><a href="${url(articlePath(a))}">${esc(labeledTitle(a))}</a></li>`)
+            .join("")}</ul>
+        </aside>`;
+  }
+
   // 攻略の最後に出す「この攻略が出てくる日記」
   function relatedArticles(articles) {
     if (!articles || !articles.length) return "";
@@ -692,6 +704,7 @@ ${bodyHtml || '<p class="empty">本文がまだありません。Airtableの bod
         </aside>`
             : ""
         }
+        ${otherGames(guide.otherGames)}
         ${likeButton(guide, guide.apiId)}
         ${rankingBox()}
         ${followBox(guide, { what: "新しい攻略", title: guide.title, path: guidePath(guide) })}
@@ -741,6 +754,7 @@ ${bodyHtml || '<p class="empty">本文がまだありません。Airtableの bod
         </div>
         ${galleryHtml}
         ${relatedGuides(article.relatedGuides)}
+        ${otherGames(article.otherGames)}
         ${likeButton(article)}
         ${rankingBox(article.series)}
         ${followBox(article)}
@@ -749,8 +763,10 @@ ${bodyHtml || '<p class="empty">本文がまだありません。Airtableの bod
         ${commentSection(article)}
       </article>`;
 
+    // ページのタイトル（検索結果に出る）は、記事のタイトルを先にして、シリーズ名と日目を後ろに回す。
+    // スマホの検索結果は前のほうしか見えないので、検索される言葉を先に出すため。
     return layout({
-      title: labeledTitle(article),
+      title: fullLabel(article) ? `${article.title}｜${fullLabel(article)}` : article.title,
       description: article.excerpt,
       path: articlePath(article),
       ogImage: article.topImage ? article.topImage.src : article.gallery[0] && article.gallery[0].src,

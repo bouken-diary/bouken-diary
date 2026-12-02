@@ -312,6 +312,27 @@ async function main() {
     g.relatedArticles.forEach((a) => a.relatedGuides.push(g));
   }
 
+  // ほかのゲームの新しい日記（ゲームごとに最新の1本）。マイクラのドラクエMOD（dqm6・dqm7）は同じゲームとみなす。
+  const family = (slug) => (/^dqm/.test(slug || "") ? "dqm" : slug || "");
+  const seriesSlug = (name) => ((config.series || {})[name] || {}).slug || name || "";
+  // 同じ日に公開した記事は、日目の大きいほうを新しいとみなす。
+  const newer = (x, y) => new Date(x.publishedAt) - new Date(y.publishedAt) || (x.day || 0) - (y.day || 0);
+  const latestByFamily = new Map();
+  for (const a of articles) {
+    if (!a.series) continue;
+    const fam = family(seriesSlug(a.series));
+    const cur = latestByFamily.get(fam);
+    if (!cur || newer(a, cur) > 0) latestByFamily.set(fam, a);
+  }
+  const otherGamesFor = (fam) =>
+    [...latestByFamily.entries()]
+      .filter(([f]) => f !== fam)
+      .map(([, a]) => a)
+      .sort((x, y) => new Date(y.publishedAt) - new Date(x.publishedAt))
+      .slice(0, 3);
+  for (const a of articles) a.otherGames = otherGamesFor(family(seriesSlug(a.series)));
+  for (const g of guides) g.otherGames = otherGamesFor(family(((config.guides || {})[g.game] || {}).slug));
+
   console.log("▶ ページを書き出しています");
   const sitemap = [{ path: "", lastmod: "" }];
 
