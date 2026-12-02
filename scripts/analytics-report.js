@@ -73,8 +73,9 @@ async function post(url, token, body) {
   return data;
 }
 
+// 日本時間の日付にする（toISOString は UTC なので、0〜9時に1日ずれる）。
 function ymd(date) {
-  return date.toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(date);
 }
 
 // 今日はまだ途中なので、昨日までの days 日と、その前の days 日。
