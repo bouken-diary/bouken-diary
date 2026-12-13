@@ -782,7 +782,7 @@ ${bodyHtml || '<p class="empty">本文がまだありません。Airtableの bod
 
   // ---------- 固定ページ ----------
 
-  function staticPage({ slug, title, html }) {
+  function staticPage({ slug, title, description, html }) {
     const content = `
       <article class="article static-page">
         <h1 class="static-title">${esc(title)}</h1>
@@ -790,7 +790,7 @@ ${bodyHtml || '<p class="empty">本文がまだありません。Airtableの bod
 ${html}
         </div>
       </article>`;
-    return layout({ title, path: `${slug}/`, content });
+    return layout({ title, description, path: `${slug}/`, content });
   }
 
   function notFoundPage() {

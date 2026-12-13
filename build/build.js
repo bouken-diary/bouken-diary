@@ -177,7 +177,7 @@ function orderSeries(bySeries) {
   });
 }
 
-// src/pages/*.html を固定ページとして読み込む。1行目の <!-- title: ... --> をタイトルに使う。
+// src/pages/*.html を固定ページとして読み込む。<!-- title: ... --> をタイトルに、<!-- description: ... --> を説明文に使う（なければサイトの説明文）。
 async function loadStaticPages() {
   const dir = path.join(SRC_DIR, "pages");
   const files = (await fs.readdir(dir)).filter((f) => f.endsWith(".html"));
@@ -185,10 +185,12 @@ async function loadStaticPages() {
   for (const file of files) {
     const raw = await fs.readFile(path.join(dir, file), "utf8");
     const titleMatch = raw.match(/<!--\s*title:\s*(.+?)\s*-->/);
+    const descMatch = raw.match(/<!--\s*description:\s*(.+?)\s*-->/);
     pages.push({
       slug: path.basename(file, ".html"),
       title: titleMatch ? titleMatch[1] : path.basename(file, ".html"),
-      html: raw.replace(/<!--\s*title:[\s\S]*?-->\s*/, ""),
+      description: descMatch ? descMatch[1] : "",
+      html: raw.replace(/<!--\s*(?:title|description):[\s\S]*?-->\s*/g, ""),
     });
   }
   return pages;
