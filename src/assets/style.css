@@ -14,8 +14,9 @@
   --window: #000000;     /* メッセージウィンドウ */
   --window-text: #ffffff;
 
-  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
-  --font-pixel: "DotGothic16", "Zen Kaku Gothic New", monospace;
+  /* 本文は端末に入っている文字を使う（読み込みを軽くするため）。ドット文字だけ Google Fonts から読む */
+  --font-body: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "BIZ UDPGothic", Meiryo, sans-serif;
+  --font-pixel: "DotGothic16", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, monospace;
 
   --measure: 40rem;      /* 本文の行長（日本語で約40字） */
 }
