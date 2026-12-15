@@ -609,8 +609,8 @@ ${content}
           .join("")}
       </section>`;
     return layout({
-      title: "攻略",
-      description: `${config.siteName}のゲーム攻略の一覧です。`,
+      title: "ゲーム攻略の一覧｜マイクラ ドラクエMOD（DQMVII・DQMVI）",
+      description: `${config.siteName}の攻略の一覧です。マイクラのドラクエMOD「DQMVII（DQM7）」「DQMVI（DQM6）」の入れ方・序盤・Q&Aなどをまとめています。`,
       path: guideRootPath,
       content,
     });
