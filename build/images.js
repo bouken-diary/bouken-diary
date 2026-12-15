@@ -9,6 +9,7 @@ const path = require("path");
 const sharp = require("sharp");
 
 const FULL_WIDTH = 1600; // 記事本文用の最大幅
+const MID_WIDTH = 1080; // スマホ用の幅（記事本文で srcset に使う。スマホの画面幅×画素の細かさでこのくらい）
 const THUMB_WIDTH = 640; // 一覧カード用の幅
 const CONCURRENCY = 4;
 
@@ -41,6 +42,7 @@ async function processAttachment(attachment, { cacheDir, outDir, publicPrefix, n
   const cacheFull = path.join(cacheDir, `${key}.webp`);
   const cacheThumb = path.join(cacheDir, `${key}-thumb.webp`);
   const cacheMeta = path.join(cacheDir, `${key}.json`);
+  const cacheMid = path.join(cacheDir, `${key}-m.webp`);
 
   let meta;
   if ((await exists(cacheFull)) && (await exists(cacheThumb)) && (await exists(cacheMeta))) {
@@ -74,15 +76,29 @@ async function processAttachment(attachment, { cacheDir, outDir, publicPrefix, n
     await fs.writeFile(cacheMeta, JSON.stringify(meta));
   }
 
+  // スマホ用の中くらいの画像。元が MID_WIDTH より大きいときだけ作る。
+  // キャッシュ済みの1600px版から作るので、前からある画像も再ダウンロードしない。
+  const hasMid = meta.width > MID_WIDTH;
+  if (hasMid && !(await exists(cacheMid))) {
+    const mid = await sharp(await fs.readFile(cacheFull))
+      .resize({ width: MID_WIDTH, withoutEnlargement: true })
+      .webp({ quality: 78 })
+      .toBuffer({ resolveWithObject: true });
+    await fs.writeFile(cacheMid, mid.data);
+  }
+
   const destFull = path.join(outDir, "images", `${name}.webp`);
   const destThumb = path.join(outDir, "images", `${name}-thumb.webp`);
   await fs.mkdir(path.dirname(destFull), { recursive: true });
   await fs.copyFile(cacheFull, destFull);
   await fs.copyFile(cacheThumb, destThumb);
+  if (hasMid) await fs.copyFile(cacheMid, path.join(outDir, "images", `${name}-m.webp`));
 
   return {
     src: `${publicPrefix}images/${name}.webp`,
     thumb: `${publicPrefix}images/${name}-thumb.webp`,
+    mid: hasMid ? `${publicPrefix}images/${name}-m.webp` : "",
+    midWidth: hasMid ? MID_WIDTH : 0,
     width: meta.width,
     height: meta.height,
     thumbWidth: meta.thumbWidth,

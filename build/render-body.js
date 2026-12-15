@@ -124,10 +124,20 @@ function createBodyRenderer({ basePath = "/" } = {}) {
     return Array.isArray(list) ? list : [];
   }
 
+  // スマホでは小さい版を読むように srcset を付ける（本文の写真の幅は最大で約640px）
+  function photoSrcset(photo) {
+    const list = [];
+    if (photo.thumb && photo.thumbWidth && photo.thumbWidth < photo.width) list.push(`${photo.thumb} ${photo.thumbWidth}w`);
+    if (photo.mid && photo.midWidth && photo.midWidth < photo.width) list.push(`${photo.mid} ${photo.midWidth}w`);
+    if (!list.length) return "";
+    list.push(`${photo.src} ${photo.width}w`);
+    return ` srcset="${esc(list.join(", "))}" sizes="(max-width: 700px) calc(100vw - 2rem), 640px"`;
+  }
+
   function photoHtml(photo, alt) {
     return (
       `<figure class="inline-photo">` +
-      `<img src="${esc(photo.src)}" width="${photo.width}" height="${photo.height}" alt="${esc(alt)}" loading="lazy" decoding="async" />` +
+      `<img src="${esc(photo.src)}"${photoSrcset(photo)} width="${photo.width}" height="${photo.height}" alt="${esc(alt)}" loading="lazy" decoding="async" />` +
       `</figure>`
     );
   }
