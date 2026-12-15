@@ -557,12 +557,18 @@ ${content}
   }
 
   // 日記の最後に出す「この日記に関係する攻略」
-  function relatedGuides(guides) {
-    if (!guides || !guides.length) return "";
+  // そのゲームの攻略があれば、一覧へのリンクも添える（関係する攻略がなくても、攻略への道を作る）
+  function relatedGuides(guides, hub) {
+    const hasGuides = guides && guides.length;
+    if (!hasGuides && !hub) return "";
+    const more = hub
+      ? `<p class="more-link"><a href="${url(gamePath(hub.slug))}">${esc(hub.game)}の攻略をすべて見る（${hub.count}本） ▶</a></p>`
+      : "";
     return `
         <aside class="related-box" aria-labelledby="related-guides">
-          <h2 id="related-guides" class="related-title">この日記に関係する攻略</h2>
-          <ul class="related-list">${guides.map((g) => `<li><a href="${url(guidePath(g))}">${esc(g.title)}</a></li>`).join("")}</ul>
+          <h2 id="related-guides" class="related-title">${hasGuides ? "この日記に関係する攻略" : `${esc(hub.game)}の攻略`}</h2>
+          ${hasGuides ? `<ul class="related-list">${guides.map((g) => `<li><a href="${url(guidePath(g))}">${esc(g.title)}</a></li>`).join("")}</ul>` : `<p>実際に遊んで、つまずいたところやわかったことを攻略にまとめています。</p>`}
+          ${more}
         </aside>`;
   }
 
@@ -760,7 +766,7 @@ ${bodyHtml || '<p class="empty">本文がまだありません。Airtableの bod
 ${bodyHtml || '<p class="empty">本文がまだありません。Airtableの body 列に書くとここに表示されます。</p>'}
         </div>
         ${galleryHtml}
-        ${relatedGuides(article.relatedGuides)}
+        ${relatedGuides(article.relatedGuides, article.guideHub)}
         ${otherGames(article.otherGames)}
         ${likeButton(article)}
         ${rankingBox(article.series)}

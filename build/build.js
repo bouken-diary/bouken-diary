@@ -335,6 +335,15 @@ async function main() {
   for (const a of articles) a.otherGames = otherGamesFor(family(seriesSlug(a.series)));
   for (const g of guides) g.otherGames = otherGamesFor(family(((config.guides || {})[g.game] || {}).slug));
 
+  // 日記の最後に、そのゲームの攻略の一覧へのリンクを出す（シリーズの slug と攻略の slug が同じものをつなぐ）
+  const guideGameBySlug = new Map(Object.entries(config.guides || {}).map(([name, g]) => [g.slug, name]));
+  for (const a of articles) {
+    const slug = seriesSlug(a.series);
+    const game = guideGameBySlug.get(slug);
+    const count = game ? guides.filter((g) => g.game === game).length : 0;
+    a.guideHub = count ? { game, slug, count } : null;
+  }
+
   console.log("▶ ページを書き出しています");
   const sitemap = [{ path: "", lastmod: "" }];
 
