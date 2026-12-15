@@ -196,6 +196,14 @@ main {
   margin-bottom: 3rem;
 }
 
+.intro-title {
+  margin: 0 0 0.6em;
+  font-size: 1.15rem;
+  font-weight: normal;
+  line-height: 1.6;
+  color: var(--gold);
+}
+
 .intro-latest,
 .intro-start {
   font-size: 0.95rem;

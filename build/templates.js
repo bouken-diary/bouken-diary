@@ -111,8 +111,9 @@ function createTemplates(config) {
     scripts = [],
     externalScripts = [],
     noindex = false,
+    pageTitle = "", // <title> をそのまま指定したいとき（トップなど）
   }) {
-    const fullTitle = title ? `${title}｜${config.siteName}` : config.siteName;
+    const fullTitle = pageTitle || (title ? `${title}｜${config.siteName}` : config.siteName);
     const desc = description || config.description;
     // 記事の画像がなければ、サイト共通のリンク画像（src/assets/ogp.png）を使う
     const imagePath = ogImage || (config.defaultOgImage ? url(config.defaultOgImage) : "");
@@ -309,6 +310,7 @@ ${content}
     const content = `
       <section class="intro">
         <div class="msg-window">
+          <h1 class="intro-title">${esc(config.homeHeading || config.siteName)}</h1>
           <p>${esc(config.description)}</p>
           ${seriesIntro(seriesList)}
         </div>
@@ -329,7 +331,7 @@ ${content}
         <p class="more-link"><a href="${url(blogPath)}">ブログの記事をすべて見る ▶</a></p>
       </section>`;
 
-    return layout({ path: "", content });
+    return layout({ path: "", content, pageTitle: config.homeTitle || "" });
   }
 
   // ブログの記事一覧（検索・タグつき）

@@ -5,7 +5,11 @@ module.exports = {
   siteName: process.env.SITE_NAME || "ぼうけん日記",
   description:
     process.env.SITE_DESCRIPTION ||
-    "ゲームや気になったことを、のんびり冒険するように記録するブログ。マイクラのドラクエMOD「DQMVI（DQM6）」のプレイ日記と攻略をのせています。",
+    "マイクラのドラクエMOD「DQMVII（DQM7）」「DQMVI（DQM6）」の攻略とプレイ日記を中心に、ゼルダの伝説 時のオカリナとポケモンチャンピオンズの日記ものせているゲームブログです。実際に遊んでつまずいたところを、画像つきでまとめています。",
+
+  // トップページの見出し（h1）と、ブラウザのタブ・検索結果に出るタイトル
+  homeHeading: "ドラクエMODの攻略と、ゲームのプレイ日記",
+  homeTitle: "ぼうけん日記｜ドラクエMOD（DQMVII・DQMVI）の攻略とゲームのプレイ日記",
 
   // 公開URL（末尾スラッシュなし）。sitemap.xml や OGP の絶対URLに使う。
   siteUrl: (process.env.SITE_URL || "https://example.com").replace(/\/+$/, ""),
