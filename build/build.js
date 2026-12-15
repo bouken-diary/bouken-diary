@@ -401,6 +401,7 @@ async function main() {
         tocHtml: renderer.buildTocHtml(headings),
         galleryHtml: renderer.buildGalleryHtml(guide),
         sameCategory: byCategory.get(guide.category || "その他"),
+        sameGame: game.guides,
       });
       const urlPath = templates.guidePath(guide);
       await writePage(toFilePath(urlPath), page);

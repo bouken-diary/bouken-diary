@@ -672,7 +672,7 @@ ${content}
   }
 
   // 攻略記事
-  function guidePage({ guide, bodyHtml, tocHtml, galleryHtml, sameCategory }) {
+  function guidePage({ guide, bodyHtml, tocHtml, galleryHtml, sameCategory, sameGame }) {
     const meta = [
       `<span>最終更新：<time datetime="${isoDate(guide.updatedAt)}">${formatDate(guide.updatedAt)}</time></span>`,
       guide.version ? `<span>対応バージョン：${esc(guide.version)}</span>` : "",
@@ -680,7 +680,10 @@ ${content}
       .filter(Boolean)
       .join("");
 
-    const others = (sameCategory || []).filter((g) => g !== guide).slice(0, 8);
+    // 同じカテゴリの攻略を先に、足りなければ同じゲームのほかの攻略で埋める（行き止まりのページをなくすため）
+    const others = [...(sameCategory || []), ...(sameGame || [])]
+      .filter((g, i, list) => g !== guide && list.indexOf(g) === i)
+      .slice(0, 6);
 
     const content = `
       <article class="article guide">
@@ -701,8 +704,9 @@ ${bodyHtml || '<p class="empty">本文がまだありません。Airtableの bod
         ${
           others.length
             ? `<aside class="related-box" aria-labelledby="same-category">
-          <h2 id="same-category" class="related-title">${esc(guide.category || guide.game)}のほかの攻略</h2>
+          <h2 id="same-category" class="related-title">${esc(guide.game)}のほかの攻略</h2>
           <ul class="related-list">${others.map((g) => `<li><a href="${url(guidePath(g))}">${esc(g.title)}</a></li>`).join("")}</ul>
+          <p class="more-link"><a href="${url(gamePath(guide.gameSlug))}">${esc(guide.game)}の攻略をすべて見る ▶</a></p>
         </aside>`
             : ""
         }
