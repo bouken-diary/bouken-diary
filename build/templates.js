@@ -715,7 +715,8 @@ ${bodyHtml || '<p class="empty">本文がまだありません。Airtableの bod
       </article>`;
 
     return layout({
-      title: `${guide.title}【${guide.game}】`,
+      // タイトルにゲーム名がもう入っていれば、【ゲーム名】は付けない（同じ言葉のくり返しで長くなるため）
+      title: guide.title.includes(guide.game) ? guide.title : `${guide.title}【${guide.game}】`,
       description: guide.excerpt,
       path: guidePath(guide),
       ogImage: guide.topImage ? guide.topImage.src : guide.gallery[0] && guide.gallery[0].src,
