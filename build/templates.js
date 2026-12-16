@@ -46,6 +46,44 @@ function createTemplates(config) {
     return !raw || Number.isNaN(date.getTime()) ? "" : date.toISOString();
   }
 
+  // ---------- 構造化データ（JSON-LD） ----------
+  // Google に「これは記事で、書いた人・公開日・更新日はいつ、サイトの中のどこにある」を伝える。
+  // ページの見た目は変わらない。
+
+  function jsonLdTag(data) {
+    // </script> で途中が切れないよう、< をエスケープしておく
+    const json = JSON.stringify(data).replace(/</g, "\\u003c");
+    return `<script type="application/ld+json">${json}</script>`;
+  }
+
+  function breadcrumbLd(items) {
+    return {
+      "@type": "BreadcrumbList",
+      itemListElement: items.map((item, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: item.name,
+        ...(item.path !== undefined ? { item: absUrl(item.path) } : {}),
+      })),
+    };
+  }
+
+  function postingLd({ type, headline, description, path, image, published, modified }) {
+    const imagePath = image || (config.defaultOgImage ? url(config.defaultOgImage) : "");
+    return {
+      "@type": type,
+      headline,
+      ...(description ? { description } : {}),
+      ...(imagePath ? { image: [`${config.siteUrl}${imagePath}`] } : {}),
+      ...(isoDate(published) ? { datePublished: isoDate(published) } : {}),
+      ...(isoDate(modified || published) ? { dateModified: isoDate(modified || published) } : {}),
+      author: { "@type": "Person", name: config.authorName || "つも", url: absUrl("about/") },
+      publisher: { "@type": "Organization", name: config.siteName, url: absUrl() },
+      mainEntityOfPage: { "@type": "WebPage", "@id": absUrl(path) },
+      inLanguage: "ja",
+    };
+  }
+
   // ---------- 共通パーツ ----------
 
   function analyticsTags() {
@@ -112,6 +150,7 @@ function createTemplates(config) {
     externalScripts = [],
     noindex = false,
     pageTitle = "", // <title> をそのまま指定したいとき（トップなど）
+    jsonLd = null, // 構造化データ（検索エンジンに記事の種類・日付・道すじを伝える）
   }) {
     const fullTitle = pageTitle || (title ? `${title}｜${config.siteName}` : config.siteName);
     const desc = description || config.description;
@@ -153,6 +192,7 @@ function createTemplates(config) {
           ].join("\n    ")
         : '<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗡️</text></svg>" />'
     }
+    ${jsonLd ? jsonLdTag(jsonLd) : ""}
     ${analyticsTags()}
     ${scriptTags}
   </head>
@@ -731,6 +771,26 @@ ${bodyHtml || '<p class="empty">本文がまだありません。Airtableの bod
       path: guidePath(guide),
       ogImage: guide.topImage ? guide.topImage.src : guide.gallery[0] && guide.gallery[0].src,
       ogType: "article",
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@graph": [
+          postingLd({
+            type: "Article",
+            headline: guide.title,
+            description: guide.excerpt,
+            path: guidePath(guide),
+            image: guide.topImage ? guide.topImage.src : guide.gallery[0] && guide.gallery[0].src,
+            published: guide.publishedAt,
+            modified: guide.updatedAt,
+          }),
+          breadcrumbLd([
+            { name: "トップ", path: "" },
+            { name: "攻略", path: guideRootPath },
+            { name: guide.game, path: gamePath(guide.gameSlug) },
+            { name: guide.title, path: guidePath(guide) },
+          ]),
+        ],
+      },
       content,
       scripts: [
         "assets/caption.js",
@@ -784,6 +844,25 @@ ${bodyHtml || '<p class="empty">本文がまだありません。Airtableの bod
       path: articlePath(article),
       ogImage: article.topImage ? article.topImage.src : article.gallery[0] && article.gallery[0].src,
       ogType: "article",
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@graph": [
+          postingLd({
+            type: "BlogPosting",
+            headline: article.title,
+            description: article.excerpt,
+            path: articlePath(article),
+            image: article.topImage ? article.topImage.src : article.gallery[0] && article.gallery[0].src,
+            published: article.publishedAt,
+          }),
+          breadcrumbLd([
+            { name: "トップ", path: "" },
+            { name: "ブログ", path: blogPath },
+            ...(article.series ? [{ name: article.series, path: seriesPath(article.series) }] : []),
+            { name: article.title, path: articlePath(article) },
+          ]),
+        ],
+      },
       content,
       scripts: [
         "assets/caption.js",
