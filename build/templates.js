@@ -332,8 +332,36 @@ ${content}
   }
 
   // サイトのトップ：攻略とブログの入口
+  // トップの「新しい記事」：日記と攻略をまぜて、公開の新しい順に並べる（見た目は日記の一覧と同じカード）
+  function latestItem(item) {
+    if (!item.isGuide) return entryItem(item);
+    const g = item.guide;
+    const img = g.topImage || (g.gallery && g.gallery[0]);
+    const thumb = img
+      ? `<img src="${esc(img.thumb)}" width="${img.thumbWidth}" height="${img.thumbHeight}" alt="" loading="lazy" decoding="async" />`
+      : `<span class="entry-thumb-empty" aria-hidden="true">${esc(g.game)}</span>`;
+    return `
+        <li class="entry">
+          <a class="entry-link" href="${url(guidePath(g))}">
+            <span class="entry-thumb">${thumb}</span>
+            <span class="entry-text">
+              <span class="entry-labels"><span class="entry-day">攻略</span><span class="entry-series">${esc(g.game)}</span>${statusLabel(g) ? `<span class="preview-badge">${esc(statusLabel(g))}</span>` : ""}</span>
+              <span class="entry-title">${esc(g.title)}</span>
+              ${g.excerpt ? `<span class="entry-excerpt">${esc(g.excerpt)}</span>` : ""}
+              <time class="entry-date" datetime="${isoDate(g.publishedAt)}">${formatDate(g.publishedAt)}</time>
+            </span>
+          </a>
+        </li>`;
+  }
+
   function homePage({ articles, guides, games, seriesList }) {
-    const latestPosts = [...articles].reverse().slice(0, 5);
+    // 日記と攻略をまぜた新しい順（同じ日なら日記の日目が大きいほうを先に）
+    const latestPosts = [
+      ...articles.map((a, i) => ({ ...a, sortTime: dateValue(a.publishedAt), order: i })),
+      ...guides.map((g) => ({ isGuide: true, guide: g, sortTime: dateValue(g.publishedAt), order: -1 })),
+    ]
+      .sort((x, y) => y.sortTime - x.sortTime || y.order - x.order)
+      .slice(0, 4);
 
     const guideBlocks = games
       .map((g) => {
@@ -352,9 +380,18 @@ ${content}
         <div class="msg-window">
           <h1 class="intro-title">${esc(config.homeHeading || config.siteName)}</h1>
           <p>${esc(config.description)}</p>
-          ${seriesIntro(seriesList)}
         </div>
       </section>
+
+      ${
+        latestPosts.length
+          ? `<section class="home-section" aria-labelledby="home-latest">
+        <h2 id="home-latest" class="home-section-title">新しい記事</h2>
+        <ol class="entry-list" id="home-list">${latestPosts.map(latestItem).join("")}
+        </ol>
+      </section>`
+          : ""
+      }
 
       ${
         guides.length
@@ -367,7 +404,7 @@ ${content}
 
       <section class="home-section" aria-labelledby="home-blog">
         <h2 id="home-blog" class="home-section-title">ブログ</h2>
-        ${latestPosts.length ? entryList(latestPosts, { id: "home-list" }) : '<p class="empty">まだ公開された記事はありません。</p>'}
+        ${seriesList.length ? `<div class="msg-window home-series">${seriesIntro(seriesList)}</div>` : '<p class="empty">まだ公開された記事はありません。</p>'}
         <p class="more-link"><a href="${url(blogPath)}">ブログの記事をすべて見る ▶</a></p>
       </section>`;
 
@@ -771,7 +808,7 @@ ${bodyHtml || '<p class="empty">本文がまだありません。Airtableの bod
       title: guide.title.includes(guide.game) ? guide.title : `${guide.title}【${guide.game}】`,
       description: guide.excerpt,
       path: guidePath(guide),
-      ogImage: guide.topImage ? guide.topImage.src : guide.gallery[0] && guide.gallery[0].src,
+      ogImage: guide.ogImage || (guide.topImage ? guide.topImage.src : guide.gallery[0] && guide.gallery[0].src),
       ogType: "article",
       jsonLd: {
         "@context": "https://schema.org",
@@ -844,7 +881,7 @@ ${bodyHtml || '<p class="empty">本文がまだありません。Airtableの bod
       title: fullLabel(article) ? `${article.title}｜${fullLabel(article)}` : article.title,
       description: article.excerpt,
       path: articlePath(article),
-      ogImage: article.topImage ? article.topImage.src : article.gallery[0] && article.gallery[0].src,
+      ogImage: article.ogImage || (article.topImage ? article.topImage.src : article.gallery[0] && article.gallery[0].src),
       ogType: "article",
       jsonLd: {
         "@context": "https://schema.org",

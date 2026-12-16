@@ -1197,7 +1197,8 @@ main {
   margin: 0.5rem 0 2rem;
 }
 
-.blog-intro .intro-series:first-child {
+.blog-intro .intro-series:first-child,
+.home-series .intro-series:first-child {
   margin-top: 0;
   padding-top: 0;
   border-top: 0;

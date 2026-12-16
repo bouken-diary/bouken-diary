@@ -11,6 +11,7 @@ const sharp = require("sharp");
 const FULL_WIDTH = 1600; // 記事本文用の最大幅
 const MID_WIDTH = 1080; // スマホ用の幅（記事本文で srcset に使う。スマホの画面幅×画素の細かさでこのくらい）
 const THUMB_WIDTH = 640; // 一覧カード用の幅
+const OG_WIDTH = 1200; // SNSでシェアしたときの画像（og:image）の幅
 const CONCURRENCY = 4;
 
 function safeKey(value) {
@@ -103,7 +104,26 @@ async function processAttachment(attachment, { cacheDir, outDir, publicPrefix, n
     height: meta.height,
     thumbWidth: meta.thumbWidth,
     thumbHeight: meta.thumbHeight,
+    cacheKey: key,
   };
+}
+
+// SNSでシェアしたときの画像（og:image）用に、JPG版を1枚だけ書き出す。
+// WebP だと LINE など一部のアプリでシェア画像が出ないため。キャッシュ済みの1600px版から作る。
+async function writeOgImage(image, { cacheDir, outDir, publicPrefix, name }) {
+  const cacheOg = path.join(cacheDir, `${image.cacheKey}-og.jpg`);
+  if (!(await exists(cacheOg))) {
+    const jpg = await sharp(path.join(cacheDir, `${image.cacheKey}.webp`))
+      .resize({ width: OG_WIDTH, withoutEnlargement: true })
+      .flatten({ background: "#000000" })
+      .jpeg({ quality: 80, mozjpeg: true })
+      .toBuffer();
+    await fs.writeFile(cacheOg, jpg);
+  }
+  const dest = path.join(outDir, "images", `${name}.jpg`);
+  await fs.mkdir(path.dirname(dest), { recursive: true });
+  await fs.copyFile(cacheOg, dest);
+  return `${publicPrefix}images/${name}.jpg`;
 }
 
 // 同時実行数を絞って順番に処理する（Airtableや回線に負荷をかけすぎないため）
@@ -173,6 +193,25 @@ async function processArticleImages(articles, { cacheDir, outDir, publicPrefix }
       .sort((a, b) => Number(a) - Number(b))
       .flatMap((num) => article.imageGroups[num]);
   }
+
+  // シェア用の JPG（トップ画像、なければ本文の最初の写真）
+  await runPool(
+    processed.map((article) => async () => {
+      const source = article.topImage || article.gallery[0];
+      if (!source) return;
+      try {
+        article.ogImage = await writeOgImage(source, {
+          cacheDir,
+          outDir,
+          publicPrefix,
+          name: `${article.imageKey || article.slug}/og`,
+        });
+      } catch (error) {
+        console.warn(`  ⚠ シェア用の画像を作れませんでした（${article.title}）: ${error.message}`);
+      }
+    }),
+    CONCURRENCY,
+  );
 
   return { articles: processed, imageCount: jobs.length };
 }
