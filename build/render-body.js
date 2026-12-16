@@ -142,17 +142,30 @@ function createBodyRenderer({ basePath = "/" } = {}) {
     );
   }
 
-  function photoGroupHtml(photos, title, num) {
+  // キャプションを写真の説明文（alt）に使える形にする（リンク・太字などの記号を取って1行に）
+  function captionToAlt(caption) {
+    return String(caption || "")
+      .replace(/\[([^\]]+)]\s*\([^)]+\)/g, "$1")
+      .replace(/\*+/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 120);
+  }
+
+  function photoGroupHtml(photos, title, num, altText) {
     if (!photos.length) {
       // 画像が未設定のときは公開ページでは何も出さず、ビルドログで気づけるようにする
       console.warn(`  ⚠ 【写真${num}】に対応する画像がありません（${title}）`);
       return "";
     }
-    return photos.map((p, i) => photoHtml(p, `${title} 写真${num}${photos.length > 1 ? `-${i + 1}` : ""}`)).join("");
+    // キャプションがあればそれを、なければ「タイトル 写真N」を説明文にする
+    return photos
+      .map((p, i) => photoHtml(p, altText ? `${altText}${photos.length > 1 ? `（${i + 1}）` : ""}` : `${title} 写真${num}${photos.length > 1 ? `-${i + 1}` : ""}`))
+      .join("");
   }
 
   function photoWithCaptionHtml(photos, title, num, caption) {
-    const photosHtml = photoGroupHtml(photos, title, num);
+    const photosHtml = photoGroupHtml(photos, title, num, captionToAlt(caption));
     const captionHtml = renderInlineMarkdown(esc(caption)).replace(/\n+/g, "<br>");
     if (!photosHtml) return `<p class="inline-photo-caption">${captionHtml}</p>`;
     return `<div class="inline-photo-block">${photosHtml}<p class="inline-photo-caption">${captionHtml}</p></div>`;

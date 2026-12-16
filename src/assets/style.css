@@ -1443,6 +1443,21 @@ main {
   white-space: nowrap;
 }
 
+/* スマホでは表を画面の幅に収める（最低幅をなくし、1列目だけ折り返さない） */
+@media (max-width: 600px) {
+  .body table {
+    min-width: 0;
+    font-size: 0.86rem;
+  }
+  .body th,
+  .body td {
+    padding: 0.4rem 0.45rem;
+  }
+  .body td:first-child {
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 600px) {
   .guide-cards {
     grid-template-columns: 1fr 1fr;
