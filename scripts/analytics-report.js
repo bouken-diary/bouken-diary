@@ -97,9 +97,27 @@ function change(cur, prev) {
   return `（前の期間 ${prev} → ${pct >= 0 ? "+" : ""}${pct}%）`;
 }
 
+function pct(rate) {
+  return `${Math.round(rate * 100)}%`;
+}
+
+// 秒を「1分05秒」の形にする
+function secs(total) {
+  const t = Math.round(total);
+  return t >= 60 ? `${Math.floor(t / 60)}分${String(t % 60).padStart(2, "0")}秒` : `${t}秒`;
+}
+
 async function gaReport(token, propertyId, { cur, prev }) {
   const url = `https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`;
-  const metrics = [{ name: "activeUsers" }, { name: "sessions" }, { name: "screenPageViews" }];
+  // engagementRate：10秒以上いた・2ページ以上見た・キーイベントがあった訪問の割合
+  // userEngagementDuration：ページを前に出して見ていた時間の合計（秒）
+  const metrics = [
+    { name: "activeUsers" },
+    { name: "sessions" },
+    { name: "screenPageViews" },
+    { name: "engagementRate" },
+    { name: "userEngagementDuration" },
+  ];
   const dateRanges = [
     { startDate: cur[0], endDate: cur[1], name: "cur" },
     { startDate: prev[0], endDate: prev[1], name: "prev" },
@@ -108,34 +126,42 @@ async function gaReport(token, propertyId, { cur, prev }) {
   const total = await post(url, token, { dateRanges, metrics });
   const pick = (name) => {
     const row = (total.rows || []).find((r) => r.dimensionValues[0].value === name);
-    return row ? row.metricValues.map((v) => Number(v.value)) : [0, 0, 0];
+    return row ? row.metricValues.map((v) => Number(v.value)) : [0, 0, 0, 0, 0];
   };
-  const [u, s, v] = pick("cur");
-  const [pu, ps, pv] = pick("prev");
+  const [u, s, v, er, dur] = pick("cur");
+  const [pu, ps, pv, per, pdur] = pick("prev");
   console.log("\n■ ブログ（GA4）");
   console.log(`  訪問者     ${u}人 ${change(u, pu)}`);
   console.log(`  訪問回数   ${s}回 ${change(s, ps)}`);
   console.log(`  表示回数   ${v}回 ${change(v, pv)}`);
+  console.log(`  エンゲージメント率  ${pct(er)}（前の期間 ${pct(per)}）`);
+  console.log(`  1人あたりの読んだ時間  ${secs(u ? dur / u : 0)}（前の期間 ${secs(pu ? pdur / pu : 0)}）`);
 
   const sources = await post(url, token, {
     dateRanges: [dateRanges[0]],
     dimensions: [{ name: "sessionSourceMedium" }],
-    metrics: [{ name: "sessions" }],
+    metrics: [{ name: "sessions" }, { name: "engagementRate" }],
     orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
     limit: 10,
   });
-  console.log("\n■ どこから来たか（訪問回数）");
-  for (const r of sources.rows || []) console.log(`  ${r.metricValues[0].value.padStart(4)}  ${r.dimensionValues[0].value}`);
+  console.log("\n■ どこから来たか（訪問回数・エンゲージメント率）");
+  for (const r of sources.rows || []) {
+    const [n, rate] = r.metricValues.map((m) => Number(m.value));
+    console.log(`  ${String(n).padStart(4)}  ${pct(rate).padStart(4)}  ${r.dimensionValues[0].value}`);
+  }
 
   const pages = await post(url, token, {
     dateRanges: [dateRanges[0]],
     dimensions: [{ name: "pagePath" }],
-    metrics: [{ name: "screenPageViews" }],
+    metrics: [{ name: "screenPageViews" }, { name: "activeUsers" }, { name: "userEngagementDuration" }],
     orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }],
     limit: 10,
   });
-  console.log("\n■ よく読まれたページ（表示回数）");
-  for (const r of pages.rows || []) console.log(`  ${r.metricValues[0].value.padStart(4)}  ${r.dimensionValues[0].value}`);
+  console.log("\n■ よく読まれたページ（表示回数・1人あたりの読んだ時間）");
+  for (const r of pages.rows || []) {
+    const [views, users, d] = r.metricValues.map((m) => Number(m.value));
+    console.log(`  ${String(views).padStart(4)}  ${secs(users ? d / users : 0).padStart(6)}  ${r.dimensionValues[0].value}`);
+  }
 }
 
 async function searchReport(token, site, { cur, prev }) {
