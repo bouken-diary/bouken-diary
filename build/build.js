@@ -381,8 +381,8 @@ async function main() {
   const tags = groupTags(articles);
   for (const tag of tags) {
     const urlPath = templates.tagPath(tag.name);
+    // 検索に出さないページ（noindex）なので、sitemap には入れない
     await writePage(toFilePath(urlPath), templates.tagPage({ tag: tag.name, articles: tag.articles }));
-    sitemap.push({ path: urlPath });
   }
 
   // シリーズページ

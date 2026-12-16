@@ -444,6 +444,8 @@ ${content}
       description: `${config.siteName}の「${tag}」に関する記事の一覧です。`,
       path: tagPath(tag),
       content,
+      // シリーズのページとほぼ同じ一覧なので、検索には出さない（ページは残し、リンクはたどってもらう）
+      noindex: true,
     });
   }
 
