@@ -586,6 +586,48 @@ main {
   padding-left: 0.8rem;
 }
 
+/* [[たたむ]] は、押すと開く箱（ネタバレ用） */
+.body .body-fold {
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  margin: 0 0 1.5em;
+}
+
+.body .body-fold > summary {
+  cursor: pointer;
+  padding: 0.7rem 1rem;
+  font-weight: bold;
+  color: var(--grass);
+  list-style: none;
+}
+
+.body .body-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.body .body-fold > summary::before {
+  content: "▶";
+  display: inline-block;
+  margin-right: 0.5em;
+  font-size: 0.8em;
+  transition: transform 0.15s;
+}
+
+.body .body-fold[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.body .body-fold > summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.body .body-fold-inner {
+  padding: 0 1rem 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
 /* 写真 */
 .inline-photo {
   margin: 0 0 1.5em;

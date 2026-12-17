@@ -12,6 +12,8 @@
 //   【写真1】 / [写真1]         → image 1 の画像を差し込む
 //   【写真1】>キャプション<     → キャプション付き写真
 //   | 見出し | 見出し |          → 表（2行目に |---|---| を書く）
+//   [[たたむ ボタンの文字]]      → ここから [[/たたむ]] までを、押すと開く箱にする（ネタバレ用）
+//   [[/たたむ]]                  ※ どちらも1行だけで書く。中には箇条書き・表・写真も入れられる
 //
 // 変更点
 //   ・_文字_ の斜体は削除（iron_ingot などのアイテムIDが崩れるため）
@@ -31,6 +33,11 @@ function esc(value) {
 const PHOTO_TOKEN_RE = /(?:【|\[)\s*写真\s*([0-9０-９]+)(?:\s*をここに挿入)?\s*(?:】|\])/g;
 const PHOTO_ONLY_RE = /^\s*(?:【|\[)\s*写真\s*([0-9０-９]+)(?:\s*をここに挿入)?\s*(?:】|\])\s*$/;
 const PHOTO_WITH_REST_RE = /^\s*(?:【|\[)\s*写真\s*([0-9０-９]+)(?:\s*をここに挿入)?\s*(?:】|\])(.*)$/s;
+
+// [[たたむ ボタンの文字]] / [[/たたむ]] の行（ネタバレを隠す箱）
+const FOLD_LINE_RE = /^[ \t]*\[\[\s*\/?\s*たたむ[^\]\n]*\]\][ \t]*$/gm;
+const FOLD_OPEN_RE = /^\[\[\s*たたむ\s*([^\]]*?)\s*\]\]$/;
+const FOLD_CLOSE_RE = /^\[\[\s*\/\s*たたむ\s*\]\]$/;
 
 function normalizePhotoNumber(raw) {
   const half = String(raw).replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0));
@@ -67,6 +74,7 @@ function slugifyHeading(text) {
 function bodyToPlainText(body) {
   return String(body || "")
     .replace(new RegExp(PHOTO_TOKEN_RE.source, "g"), " ")
+    .replace(FOLD_LINE_RE, " ")
     .replace(/\[([^\]]+)]\s*\(([^)]+)\)/g, "$1")
     .replace(/^\s*#{2,3}\s*/gm, "")
     .replace(/^\s*-\s+/gm, "")
@@ -374,9 +382,30 @@ function createBodyRenderer({ basePath = "/" } = {}) {
 
   // 本文HTMLと見出し一覧を返す
   function buildBodyHtml(article) {
-    const paragraphs = bodyToParagraphs(article.body);
+    // たたむの行は、前後に空行が無くても1つの段落として扱う
+    const body = String(article.body || "").replace(FOLD_LINE_RE, (line) => `\n\n${line.trim()}\n\n`);
+    const paragraphs = bodyToParagraphs(body);
     if (!paragraphs.length) return { html: "", headings: [] };
-    const html = paragraphs.map((p) => paragraphToHtml(p, article.imageGroups || {}, article.title)).join("\n");
+    const out = [];
+    let open = false;
+    for (const p of paragraphs) {
+      const start = p.match(FOLD_OPEN_RE);
+      if (start) {
+        if (open) out.push("</div></details>");
+        const label = start[1] || "クリックして見る";
+        out.push(`<details class="body-fold"><summary>${renderInlineMarkdown(esc(label))}</summary><div class="body-fold-inner">`);
+        open = true;
+        continue;
+      }
+      if (FOLD_CLOSE_RE.test(p)) {
+        if (open) out.push("</div></details>");
+        open = false;
+        continue;
+      }
+      out.push(paragraphToHtml(p, article.imageGroups || {}, article.title));
+    }
+    if (open) out.push("</div></details>");
+    const html = out.join("\n");
     return withHeadingAnchors(html);
   }
 
